@@ -32,22 +32,20 @@ router.get("/", async (req, res) => {
 
     if (search) {
       result = await db.query(
-        `SELECT * FROM notes 
+        `SELECT * FROM notes
          WHERE title ILIKE $1 OR content ILIKE $1 OR tags ILIKE $1
          ORDER BY is_pinned DESC, updated_at DESC`,
         [`%${search}%`]
       );
     } else {
       result = await db.query(
-        `SELECT * FROM notes 
+        `SELECT * FROM notes
          ORDER BY is_pinned DESC, updated_at DESC`
       );
     }
 
     res.json(result.rows);
-
-  } catch (err) {
-    console.error("❌ ERROR:", err);
+  } catch {
     res.status(500).json({ error: "Server error" });
   }
 });
