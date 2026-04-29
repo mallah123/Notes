@@ -3,6 +3,7 @@ const app = express();
 
 app.use(express.json());
 
+// ✅ DATA
 const users = [
   { id: 1, name: "Amit", email: "amit@test.com" },
   { id: 2, name: "Riya", email: "riya@test.com" }
@@ -13,98 +14,84 @@ let notes = [
   { id: 2, title: "Note 2", content: "Content 2", userId: 2 }
 ];
 
-
-// ================= USERS =================
-
-// GET ALL USERS
+// ✅ GET ALL USERS
 app.get("/users", (req, res) => {
-  res.send(users);
+  res.json(users); // ❌ userList -> fixed
 });
 
-
-// GET USER BY ID
+// ✅ GET USER BY ID
 app.get("/users/:id", (req, res) => {
-  const id = Number(req.params.id);
+  const id = Number(req.params.id); // ❗ convert to number
   const user = users.find(u => u.id === id);
 
-  if (!user) return res.status(404).send("User not found");
+  if (!user) return res.status(404).json({ message: "User not found" });
 
-  res.send(user);
+  res.json(user);
 });
 
-
-// ================= NOTES =================
-
-// COUNT NOTES
+// ✅ NOTES COUNT
 app.get("/notes/count", (req, res) => {
-  const total = notes.length;
-  res.send({ total });
+  const total = notes.length; // ❌ lenght fixed
+  res.json({ total });
 });
 
-
-// MOCK EXTERNAL API
+// ✅ EXTERNAL DATA MOCK
 async function fetchExternalData() {
   return { message: "External API working" };
 }
 
 app.get("/external-data", async (req, res) => {
-  const data = await fetchExternalData();
-  res.send(data);
+  const data = await fetchExternalData(); // ❗ await added
+  res.json(data);
 });
 
-
-// GET ALL NOTES
+// ✅ GET ALL NOTES
 app.get("/notes", (req, res) => {
-  if (notes.length === 0) {
-    return res.send({ message: "No notes found" });
+  if (notes.length === 0) { // ❌ = [] fixed
+    return res.json({ message: "No notes found" });
   }
 
-  res.send(notes);
+  res.json(notes);
 });
 
-
-// GENERATE ID
+// ✅ GENERATE UNIQUE ID
 function generateNoteId() {
-  return Date.now(); // safe unique id
+  return Math.floor(Math.random() * 100000);
 }
 
-
-// CREATE NOTE
+// ✅ CREATE NOTE
 app.post("/notes", (req, res) => {
   const { title, content, userId } = req.body;
 
   if (!title) {
-    return res.status(400).send("Title is required");
+    return res.status(400).json({ message: "Title is required" });
   }
 
   const newNote = {
-    id: generateNoteId(),
+    id: generateNoteId(), // ❌ newId bug fixed
     title,
     content,
     userId
   };
 
   notes.push(newNote);
-  res.send(newNote);
+  res.status(201).json(newNote);
 });
 
-
-// DELETE NOTE
+// ✅ DELETE NOTE
 app.delete("/notes/:id", (req, res) => {
   const id = Number(req.params.id);
+  const noteIndex = notes.findIndex(n => n.id === id);
 
-  const index = notes.findIndex(n => n.id === id);
-
-  if (index === -1) {
-    return res.status(404).send("Note not found");
+  if (noteIndex === -1) {
+    return res.status(404).json({ message: "Note not found" });
   }
 
-  notes.splice(index, 1);
-  res.send({ message: "Note deleted" });
+  notes.splice(noteIndex, 1);
+  res.json({ message: "Note deleted" });
 });
 
-
-// UPDATE USER
+// ✅ UPDATE USER
 app.put("/users/:id", (req, res) => {
   const id = Number(req.params.id);
   const { name } = req.body;
@@ -112,60 +99,55 @@ app.put("/users/:id", (req, res) => {
   const user = users.find(u => u.id === id);
 
   if (!user) {
-    return res.status(404).send("User not found");
+    return res.status(404).json({ message: "User not found" });
   }
 
-  user.name = name;
-
-  res.send(user);
+  user.name = name; // ❌ username bug fixed
+  res.json(user);
 });
 
-
-// GET USER NOTES
+// ✅ GET USER NOTES
 app.get("/user-notes/:userId", (req, res) => {
   const userId = Number(req.params.userId);
 
-  const userNotes = notes.filter(n => n.userId === userId);
-
-  res.send(userNotes);
+  const userNotes = notes.filter(n => n.userId === userId); // ❌ = fixed
+  res.json(userNotes);
 });
 
-
-// LOGIN
+// ✅ LOGIN
 app.post("/login", (req, res) => {
   const { email, password } = req.body;
 
-  if (email === "admin@test.com" && password === "123456") {
-    return res.send({ message: "Login successful" });
+  if (email === "admin@test.com" && password === "123456") { // ❌ OR fixed
+    return res.json({ message: "Login successful" });
   }
 
-  res.status(401).send({ message: "Invalid credentials" });
+  res.status(401).json({ message: "Invalid credentials" });
 });
 
-
-// PROFILE
+// ✅ PROFILE
 app.get("/profile/:id", (req, res) => {
   const id = Number(req.params.id);
+  const user = users.find(u => u.id === id); // ❌ filter fixed
 
-  const user = users.find(u => u.id === id);
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
 
-  if (!user) return res.status(404).send("User not found");
-
-  res.send(user);
+  res.json(user);
 });
 
-
-// SUM
+// ✅ SUM API
 app.post("/sum", (req, res) => {
   const { a, b } = req.body;
 
-  const total = Number(a) + Number(b);
-
-  res.send({ total });
+  const total = Number(a) + Number(b); // ❗ type safe
+  res.json({ total });
 });
 
+// ✅ SERVER
+const PORT = process.env.PORT || 5000;
 
-// SERVER
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });

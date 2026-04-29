@@ -1,58 +1,67 @@
-import API from "../api";
 import { useState } from "react";
+import API from "../api";
 
 function NoteList({ notes, fetchNotes }) {
   const [editingId, setEditingId] = useState(null);
-  const [viewNote, setViewNote] = useState(null);
+  const [viewNote, setViewNote] = useState(null); // ✅ VIEW STATE
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [error, setError] = useState("");
 
+  // ✅ DELETE
   const deleteNote = async (id) => {
     if (!window.confirm("Delete this note?")) return;
-    try {
-      await API.delete(`/notes/${id}`);
-      fetchNotes();
-    } catch {
-      setError("Delete failed");
-    }
+    await API.delete(`/notes/${id}`);
+    fetchNotes();
   };
 
+  // ✅ PIN / UNPIN
+  const togglePin = async (id) => {
+    await API.put(`/notes/pin/${id}`);
+    fetchNotes();
+  };
+
+  // ✅ EDIT START
   const startEdit = (note) => {
     setEditingId(note.id);
     setTitle(note.title);
     setContent(note.content);
   };
 
+  // ✅ UPDATE NOTE
   const updateNote = async (id) => {
-    if (!title.trim()) {
-      setError("Title required");
-      return;
-    }
+    if (!title.trim()) return alert("Title required");
 
-    try {
-      await API.put(`/notes/${id}`, { title, content });
-      setEditingId(null);
-      setError("");
-      fetchNotes();
-    } catch {
-      setError("Update failed");
-    }
+    await API.put(`/notes/${id}`, { title, content });
+    setEditingId(null);
+    fetchNotes();
   };
 
   return (
     <>
-      {error && <p className="text-danger">{error}</p>}
-
-      <div className="row">
+      <div className="row mt-4">
         {notes.length === 0 ? (
           <p className="text-center">No notes found 📭</p>
         ) : (
           notes.map((note) => (
             <div className="col-md-4" key={note.id}>
-              <div className="card shadow-sm mb-3">
+              <div className="card shadow border-0 rounded-4 mb-4 h-100">
                 <div className="card-body">
 
+                  {/* PIN */}
+                  <div className="d-flex justify-content-between mb-2">
+                    <span className="badge bg-warning text-dark">
+                      {note.is_pinned ? "📌 Pinned" : ""}
+                    </span>
+
+                    <button
+                      className="btn btn-sm btn-outline-primary"
+                      onClick={() => togglePin(note.id)}
+                    >
+                      {note.is_pinned ? "Unpin" : "Pin"}
+                    </button>
+                  </div>
+
+                  {/* EDIT MODE */}
                   {editingId === note.id ? (
                     <>
                       <input
@@ -60,52 +69,71 @@ function NoteList({ notes, fetchNotes }) {
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                       />
+
                       <textarea
                         className="form-control mb-2"
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                       />
+
                       <button
-                        className="btn btn-success btn-sm"
+                        className="btn btn-success btn-sm w-100"
                         onClick={() => updateNote(note.id)}
                       >
-                        Save
+                        💾 Save
                       </button>
                     </>
                   ) : (
                     <>
-                      <h5>{note.title}</h5>
+                      {/* TITLE */}
+                      <h5 className="fw-bold">{note.title}</h5>
 
-                      <p>{note.content?.slice(0, 80)}...</p>
+                      {/* CONTENT */}
+                      <p className="text-muted">
+                        {note.content?.slice(0, 80)}...
+                      </p>
 
+                      {/* TAGS */}
+                      {note.tags && (
+                        <div className="mb-2">
+                          {note.tags.split(",").map((tag, i) => (
+                            <span key={i} className="badge bg-secondary me-1">
+                              #{tag.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* DATES */}
                       <small className="text-muted d-block">
                         Created: {new Date(note.created_at).toLocaleString()}
                       </small>
 
-                      <small className="text-muted d-block">
+                      <small className="text-muted d-block mb-2">
                         Updated: {new Date(note.updated_at).toLocaleString()}
                       </small>
 
-                      <div className="mt-2 d-flex gap-2">
+                      {/* ACTIONS */}
+                      <div className="d-flex gap-2 mt-2">
                         <button
-                          className="btn btn-info btn-sm"
-                          onClick={() => setViewNote(note)}
+                          className="btn btn-info btn-sm w-100"
+                          onClick={() => setViewNote(note)} // ✅ VIEW BUTTON
                         >
-                          View
+                          👁 View
                         </button>
 
                         <button
-                          className="btn btn-warning btn-sm"
+                          className="btn btn-warning btn-sm w-100"
                           onClick={() => startEdit(note)}
                         >
-                          Edit
+                          ✏ Edit
                         </button>
 
                         <button
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-danger btn-sm w-100"
                           onClick={() => deleteNote(note.id)}
                         >
-                          Delete
+                          🗑 Delete
                         </button>
                       </div>
                     </>
@@ -118,15 +146,21 @@ function NoteList({ notes, fetchNotes }) {
         )}
       </div>
 
-      {/* VIEW MODAL */}
+      {/* ✅ VIEW MODAL */}
       {viewNote && (
-        <div className="modal show d-block" style={{ background: "rgba(0,0,0,0.5)" }}>
+        <div
+          className="modal show d-block"
+          style={{ background: "rgba(0,0,0,0.5)" }}
+        >
           <div className="modal-dialog">
             <div className="modal-content">
 
               <div className="modal-header">
                 <h5 className="modal-title">{viewNote.title}</h5>
-                <button className="btn-close" onClick={() => setViewNote(null)}></button>
+                <button
+                  className="btn-close"
+                  onClick={() => setViewNote(null)}
+                ></button>
               </div>
 
               <div className="modal-body">
@@ -142,7 +176,10 @@ function NoteList({ notes, fetchNotes }) {
               </div>
 
               <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={() => setViewNote(null)}>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => setViewNote(null)}
+                >
                   Close
                 </button>
               </div>
